@@ -1,6 +1,6 @@
 const bcrypt = require("bcrypt");
-const jwt = require("jsonwebtoken");
 const { addUserModel, findUserByEmail } = require("../models/userloginmodel");
+const generateToken = require("../utils/generateToken");
 
 const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const passwordRegex = /^(?=.*[A-Za-z])(?=.*\d).{8,}$/;
@@ -78,11 +78,8 @@ async function Login(req, res) {
             return res.status(500).json({ message: "Authentication is not configured" });
         }
 
-        const token = jwt.sign(
-            { id: user.id, role: user.role },
-            secret,
-            { expiresIn: "1d" }
-        );
+        const token = generateToken(user.id,user.role);
+    
         return res.status(200).json({
             message: "Login successful",
             token,

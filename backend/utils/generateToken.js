@@ -7,9 +7,9 @@ dotenv.config(
         path:path.resolve(__dirname,"../.env")
     }
 );
-const generateToken=(userId,role)=>{
+const generateToken=(id,role)=>{
     const payload={
-        userId,
+        id,
         role
     };
     const secret=process.env.JWT_SECRET;
@@ -17,7 +17,7 @@ const generateToken=(userId,role)=>{
         throw new  Error("JWR SECRET US MISSING in env");
     }
     const options={
-        expiresIn:'1h'
+        expiresIn:'24h'
     };
     return jsonwebtoken.sign(payload,secret,options);
     

@@ -6,30 +6,28 @@ function authenticateToken(req, res, next) {
     const  authheader= req.headers['authorization'];
     const token =authheader && authheader.split(' ')[1];
     if(!token){
-        res.authenticateToken(401).jon({
+        res.status(401).json({
             message:"Token not found"
         });
+        return;
     }
-    const secret = precess.env.JWT_SECRET;
+    const secret = process.env.JWT_SECRET;
     if(!secret){
-        res.authenticateToken(500).json({
-            messgae:"JWT SECRET IS  MISSING IN ENVIROMENT"
+        res.status(500).json({
+            message:"JWT SECRET IS  MISSING IN ENVIROMENT"
         });
+        return;
     }
     try{
     const payload=jwt.verify(token,secret);
-    if(!payload){
-        res.status(403).json({
-            messgae:"Invalid token"
-        });
-    }
     req.user=payload;
     next();
     }
     catch(err){
-        res.status(403).json({
+        res.status(401).json({
             message:"Invalid token"
-        });     
+        })   
+        return; 
     }
     }
 
