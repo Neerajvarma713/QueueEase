@@ -1,0 +1,174 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../generated/prisma"
+  moduleFormat  = "cjs"
+  importFileExtension = "ts"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum Role {
+  CUSTOMER
+  OWNER
+  ADMIN
+}
+
+enum AppointmentStatus {
+  BOOKED
+  COMPLETED
+  CANCELLED
+  NO_SHOW
+}
+
+enum QueueStatus {
+  WAITING
+  CALLED
+  SERVED
+  SKIPPED
+}
+
+enum NotificationStatus {
+  PENDING
+  SENT
+  FAILED
+}
+enum OwnerRequestStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+model User {
+  id           Int           @id @default(autoincrement())
+  name         String
+  email        String        @unique
+  password     String
+  role         Role          @default(CUSTOMER)
+  businesses   Business[]
+  appointments Appointment[]
+  queueEntries QueueEntry[]
+  notifications Notification[]
+  ownerRequests OwnerRequest[]
+}
+
+model Business {
+  id           Int           @id @default(autoincrement())
+  ownerId      Int
+  name         String
+  category     String
+  address      String
+  city         String
+  owner        User          @relation(fields: [ownerId], references: [id])
+  services     Service[]
+  workingHours WorkingHours[]
+  breaks       Break[]
+  holidays     Holiday[]
+  appointments Appointment[]
+  queueEntries QueueEntry[]
+  analytics    Analytics[]
+}
+
+model Service {
+  id           Int           @id @default(autoincrement())
+  businessId   Int
+  name         String
+  duration     Int
+  price        Decimal       @db.Decimal(10, 2)
+  business     Business      @relation(fields: [businessId], references: [id])
+  appointments Appointment[]
+}
+
+model WorkingHours {
+  id         Int      @id @default(autoincrement())
+  businessId Int
+  day        String
+  openTime   String
+  closeTime  String
+  business   Business @relation(fields: [businessId], references: [id])
+}
+
+model Break {
+  id         Int      @id @default(autoincrement())
+  businessId Int
+  day        String
+  startTime  String
+  endTime    String
+  business   Business @relation(fields: [businessId], references: [id])
+}
+
+model Holiday {
+  id         Int      @id @default(autoincrement())
+  businessId Int
+  date       DateTime @db.Date
+  reason     String?
+  business   Business @relation(fields: [businessId], references: [id])
+
+  @@unique([businessId, date])
+}
+
+model Appointment {
+  id         Int               @id @default(autoincrement())
+  businessId Int
+  serviceId  Int
+  customerId Int
+  date       DateTime          @db.Date
+  startTime  DateTime          @db.Time(0)
+  endTime    DateTime          @db.Time(0)
+  status     AppointmentStatus @default(BOOKED)
+  business   Business          @relation(fields: [businessId], references: [id])
+  service    Service           @relation(fields: [serviceId], references: [id])
+  customer   User              @relation(fields: [customerId], references: [id])
+}
+
+model QueueEntry {
+  id          Int         @id @default(autoincrement())
+  businessId  Int
+  customerId  Int
+  queueDate   DateTime    @db.Date
+  tokenNumber Int
+  status      QueueStatus @default(WAITING)
+  joinedAt    DateTime    @default(now())
+  business    Business    @relation(fields: [businessId], references: [id])
+  customer    User        @relation(fields: [customerId], references: [id])
+
+  @@unique([businessId, queueDate, tokenNumber])
+}
+
+model Notification {
+  id        Int                @id @default(autoincrement())
+  userId    Int
+  message   String
+  status    NotificationStatus @default(PENDING)
+  createdAt DateTime           @default(now())
+  user      User               @relation(fields: [userId], references: [id])
+}
+
+model Analytics {
+  id                    Int      @id @default(autoincrement())
+  businessId            Int
+  date                  DateTime @db.Date
+  totalAppointments     Int      @default(0)
+  completedAppointments Int      @default(0)
+  averageWaitTime       Int      @default(0) // minutes
+  business              Business @relation(fields: [businessId], references: [id])
+
+  @@unique([businessId, date])
+}
+
+model OwnerRequest {
+  id           Int                @id @default(autoincrement())
+  userId       Int
+  businessName String
+  category     String
+  address      String
+  city         String
+  status       OwnerRequestStatus @default(PENDING)
+  createdAt    DateTime           @default(now())
+  updatedAt    DateTime           @updatedAt
+
+  user         User               @relation(fields: [userId], references: [id])
+  
+  @@index([userId])
+  @@index([status])
+}
